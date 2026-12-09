@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USB Device Control and Monitoring Framework</title>
+<meta name="description" content="A Windows tool that detects USB devices, checks them against an allowlist and blocklist, audits file activity with SHA-256 hashes and writes a security report. A Unified Mentor cybersecurity project by Gurbachan Kaur.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --midnight: #0b1330;
+    --indigo: #16215a;
+    --line: #2a3a7a;
+    --dusty: #8fa3c7;
+    --ice: #e4ecf8;
+    --ultra: #3a54e8;
+    --focus: #9db0ff;
+    --cherry: #ff6b8b;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 1rem; }
+  body {
+    margin: 0;
+    background: var(--midnight);
+    color: var(--ice);
+    font: 500 1.25rem/1.6 "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  }
+  main { max-width: 46rem; margin: 0 auto; padding: 4rem 1.5rem 5rem; }
+  .hero { position: relative; padding-bottom: 1rem; }
+  .lily { position: absolute; right: 0; top: -0.5rem; width: 6rem; opacity: 0.55; }
+  h1 { font-size: clamp(2.3rem, 7vw, 3.6rem); line-height: 1.08; font-weight: 600; margin: 0 0 1rem; letter-spacing: -0.01em; }
+  .lede { color: var(--dusty); font-size: 1.45rem; max-width: 34rem; margin: 0; }
+  h2 { font-size: 1.8rem; font-weight: 700; margin: 3.2rem 0 0.8rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+  p { margin: 0.7rem 0; max-width: 40rem; }
+  a { color: var(--ice); text-decoration-color: var(--dusty); text-underline-offset: 0.2em; }
+  a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  ol, ul { padding-left: 1.3rem; max-width: 40rem; }
+  li { margin: 0.4rem 0; }
+  .scroll { overflow-x: auto; margin: 1rem 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 1.1rem; min-width: 30rem; }
+  th, td { text-align: left; padding: 0.55rem 0.8rem 0.55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dusty); font-weight: 700; }
+  pre, code { font-family: "JetBrains Mono", Consolas, "Courier New", monospace; font-size: 0.82rem; }
+  pre { background: #08102a; border-left: 2px solid var(--ultra); padding: 1rem 1.2rem; overflow-x: auto; line-height: 1.55; margin: 1rem 0; }
+  code { color: var(--ice); }
+  .todo { color: var(--cherry); font-style: italic; }
+  dl { display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem 1rem; margin: 1rem 0; }
+  dt { color: var(--dusty); font-weight: 700; }
+  dd { margin: 0; }
+  figure { margin: 1.6rem 0; }
+  figure img { display: block; max-width: 100%; border: 1px solid var(--line); background: var(--indigo); min-height: 5rem; color: var(--dusty); }
+  figcaption { color: var(--dusty); font-size: 1.05rem; margin-top: 0.4rem; }
+  footer { margin-top: 4rem; padding-top: 1.1rem; border-top: 1px solid var(--line); color: var(--dusty); }
+  @media (max-width: 560px) { .lily { display: none; } dl { grid-template-columns: 1fr; gap: 0.1rem; } dd { margin-bottom: 0.7rem; } }
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <svg class="lily" viewBox="0 0 120 160" fill="none" stroke="#8fa3c7" stroke-width="1" aria-hidden="true">
+    <path d="M60 152 C60 118 58 94 60 72"/>
+    <path d="M60 72 C40 56 28 30 36 8 C52 22 60 44 60 72Z"/>
+    <path d="M60 72 C80 56 92 30 84 8 C68 22 60 44 60 72Z"/>
+    <path d="M60 72 C30 68 8 54 4 34 C30 36 52 50 60 72Z"/>
+    <path d="M60 72 C90 68 112 54 116 34 C90 36 68 50 60 72Z"/>
+    <path d="M60 72 L52 42 M60 72 L60 38 M60 72 L68 42"/>
+    <circle cx="52" cy="40" r="2"/><circle cx="60" cy="36" r="2"/><circle cx="68" cy="40" r="2"/>
+  </svg>
+  <h1>USB Device Control and Monitoring Framework</h1>
+  <p class="lede">A Windows tool that notices every USB device you plug in, decides whether to trust it, watches the files that move, and writes an audit report.</p>
+</header>
+
+<dl>
+  <dt>Built with</dt><dd>Python 3.14, WMI, pywin32, watchdog</dd>
+  <dt>Built by</dt><dd>Gurbachan Kaur, Unified Mentor cybersecurity internship</dd>
+  <dt>Runs on</dt><dd>Windows with local USB access, in dry-run mode only</dd>
+</dl>
+
+<h2>Why USB devices need watching</h2>
+<p>A USB port is a physical way into a computer. A stray pen drive can carry malware, a copied serial number can make a rogue device look trusted, and a quick file copy can take data out the door. This framework gives a machine a record of what was plugged in and what was moved.</p>
+
+<h2>How a device is handled</h2>
+<ol>
+  <li>Watch for devices connecting and disconnecting.</li>
+  <li>Read the device’s vendor ID, product ID and serial number.</li>
+  <li>Check them against the blocklist, then the allowlist.</li>
+  <li>Decide to allow or block. Anything unknown is blocked by default.</li>
+  <li>Watch file activity on USB storage: created, changed, deleted and moved files.</li>
+  <li>Write every event to a log and build a report from it.</li>
+</ol>
+
+<h2>Allow, block and the serial check</h2>
+<p>The order matters. A blocklisted vendor is blocked first. A device on the allowlist must match its vendor ID, product ID and serial together. Everything else is blocked as unknown.</p>
+<p>A serial number is only useful if it is real, so the tool grades it before trusting it.</p>
+<div class="scroll">
+<table>
+  <tr><th>Serial quality</th><th>What it looks like</th><th>What the tool does</th></tr>
+  <tr><td>Real</td><td>A long unique value, such as a phone’s 24-character serial</td><td>Trusted for matching. The same serial seen with different hardware raises a critical alert (a cloned serial).</td></tr>
+  <tr><td>Weak</td><td>Zeros or a very short value</td><td>Warning: the identity is a placeholder.</td></tr>
+  <tr><td>Generated</td><td>Windows-made IDs containing &amp;, which mean the device has no serial</td><td>Note: identity can’t be verified.</td></tr>
+  <tr><td>Missing</td><td>Empty</td><td>Note: identity can’t be verified.</td></tr>
+</table>
+</div>
+
+<h2>Watching files</h2>
+<p>When a USB drive is attached, the auditor records each file that is copied, changed, deleted or moved. For each new or changed file it logs a SHA-256 hash, so a later copy can be proven identical or different. If more than 10 file events happen within 30 seconds, it logs a large-transfer warning, because a burst like that is what bulk copying looks like.</p>
+<p>I did not have a spare pen drive, so file auditing was tested on a simulated drive: an ordinary folder watched the same way as a real one.</p>
+
+<h2>Safety: dry-run mode</h2>
+<p>The tool records its block decisions but does not disable anything. Real disabling could lock a person out of their own mouse or keyboard, so it is switched off by default, and the code refuses to disable any input device even if it is turned on.</p>
+
+<h2>What I tested</h2>
+<div class="scroll">
+<table>
+  <tr><th>Scenario</th><th>Expected</th><th>Observed</th></tr>
+  <tr><td>Unknown wireless dongle plugged in</td><td>Connected, then blocked (not on allowlist)</td><td><span class="todo">fill in after your run</span></td></tr>
+  <tr><td>iPhone added to the allowlist, plugged in</td><td>Allowed</td><td><span class="todo">fill in after your run</span></td></tr>
+  <tr><td>Fake device reusing a real serial</td><td>Critical alert: cloned serial</td><td><span class="todo">fill in after spoof_test.py</span></td></tr>
+  <tr><td>Placeholder serial (000000000)</td><td>Warning: weak serial</td><td><span class="todo">fill in after your run</span></td></tr>
+  <tr><td>One file created in the test folder</td><td>Logged with a SHA-256 hash that matches Get-FileHash</td><td><span class="todo">fill in after your run</span></td></tr>
+  <tr><td>12 files created within 30 seconds</td><td>Large-transfer warning</td><td><span class="todo">fill in after your run</span></td></tr>
+</table>
+</div>
+
+<h2>Screenshots</h2>
+<!-- Put your images in a screenshots/ folder next to this file and change the names below. -->
+<figure>
+  <img src="screenshots/usb-devices-detected.png" alt="Terminal listing the USB devices detected on the laptop with vendor ID, product ID and serial">
+  <figcaption>Devices detected on the laptop, with their identifiers.</figcaption>
+</figure>
+<figure>
+  <img src="screenshots/block-allow-log.png" alt="Terminal log showing a device connected and then blocked, and later allowed">
+  <figcaption>Block and allow decisions in the log.</figcaption>
+</figure>
+<figure>
+  <img src="screenshots/audit-report.png" alt="The generated USB security audit report with sections for events, blocked devices and file activity">
+  <figcaption>The audit report built from the log.</figcaption>
+</figure>
+
+<h2>What it can’t do yet</h2>
+<ul>
+  <li>Many devices have no real serial number, so spoof detection only works on devices that do.</li>
+  <li>One legitimate internal device reports a serial of zeros and is flagged as weak. A device-class allowance would fix that.</li>
+  <li>It only runs on Windows and needs a machine with USB access, so this page documents the tool rather than running it.</li>
+  <li>Blocking is recorded, not enforced.</li>
+</ul>
+
+<h2>Run it yourself</h2>
+<pre><code>pip install wmi pywin32 watchdog
+python main.py
+# plug a device in, copy files into the watched folder, press Ctrl+C
+python report.py</code></pre>
+<p>Use dry-run mode and a computer you own.</p>
+
+<h2>Links</h2>
+<dl>
+  <dt>Source code</dt><dd><a href="#"><span class="todo">paste your GitHub repository link</span></a></dd>
+  <dt>Project report</dt><dd><a href="#"><span class="todo">paste your report link</span></a></dd>
+  <dt>Feedback video</dt><dd><a href="#"><span class="todo">paste your video link</span></a></dd>
+</dl>
+
+<footer>Built by Gurbachan Kaur for the Unified Mentor cybersecurity internship. ✦</footer>
+
+</main>
+</body>
+</html>
