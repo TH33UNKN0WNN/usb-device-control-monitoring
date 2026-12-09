@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+usb_log.jsonl
+usb_report.txt
+
+.DS_Store
+.vscode/

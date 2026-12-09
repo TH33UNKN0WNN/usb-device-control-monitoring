@@ -1,0 +1,17 @@
+{
+  "allowlist": [
+    {
+      "vid": "0000",
+      "pid": "0000",
+      "serial": "REPLACE_ME",
+      "label": "Example approved device"
+    }
+  ],
+  "blocklist": [
+    {
+      "vid": "FFFF",
+      "pid": "FFFF",
+      "label": "Example blocked vendor"
+    }
+  ]
+}
